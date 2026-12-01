@@ -48,7 +48,7 @@ const sampleRecords = [
 test('DataService.normalizeRecords parses fields and sorts newest first', () => {
     const service = new DataService();
     const normalized = service.normalizeRecords(sampleRecords);
-    
+
     assert.equal(normalized.length, 4);
     assert.equal(normalized[0].id, 'EQ17225');
     assert.equal(normalized[0].magnitude, 5.2);
@@ -60,7 +60,7 @@ test('DataService.calculateStats computes summary indicators accurately', () => 
     const service = new DataService();
     const normalized = service.normalizeRecords(sampleRecords);
     const stats = service.calculateStats(normalized);
-    
+
     assert.equal(stats.total, 4);
     assert.equal(stats.maxMagnitude, 5.2);
     assert.equal(stats.maxEvent.id, 'EQ17225');
@@ -72,10 +72,10 @@ test('DataService.calculateStats computes summary indicators accurately', () => 
 test('DataService.filterData filters by minimum magnitude', () => {
     const service = new DataService();
     const normalized = service.normalizeRecords(sampleRecords);
-    
+
     const m3 = service.filterData(normalized, { minMagnitude: 3.0, preset: 'all' });
     assert.equal(m3.length, 2);
-    
+
     const m5 = service.filterData(normalized, { minMagnitude: 5.0, preset: 'all' });
     assert.equal(m5.length, 1);
     assert.equal(m5[0].id, 'EQ17225');
@@ -84,19 +84,58 @@ test('DataService.filterData filters by minimum magnitude', () => {
 test('DataService.filterData filters by location keyword', () => {
     const service = new DataService();
     const normalized = service.normalizeRecords(sampleRecords);
-    
+
     const myanmarOnly = service.filterData(normalized, { location: 'myanmar', preset: 'all' });
     assert.equal(myanmarOnly.length, 2);
-    
+
     const thailandOnly = service.filterData(normalized, { location: 'thailand', preset: 'all' });
-    assert.equal(thailandOnly.length, 2); // Chiang Rai and Border
+    assert.equal(thailandOnly.length, 2);
 });
 
 test('DataService.filterData filters by search query', () => {
     const service = new DataService();
     const normalized = service.normalizeRecords(sampleRecords);
-    
+
     const searchChiangRai = service.filterData(normalized, { searchQuery: 'Chiang Rai', preset: 'all' });
     assert.equal(searchChiangRai.length, 1);
     assert.equal(searchChiangRai[0].id, 'EQ17200');
+});
+
+test('DataService.filterData supports deterministic presets, custom dates, and strongest sort', () => {
+    const service = new DataService();
+    const normalized = service.normalizeRecords(sampleRecords);
+    const fixedNow = new Date('2026-10-15T00:00:00.000Z');
+
+    const last24h = service.filterData(normalized, { preset: '24h' }, fixedNow);
+    assert.equal(last24h.length, 2);
+
+    const custom = service.filterData(normalized, {
+        preset: 'custom',
+        startDate: '2026-10-09',
+        endDate: '2026-10-11'
+    }, fixedNow);
+    assert.equal(custom.length, 1);
+    assert.equal(custom[0].id, 'EQ17223');
+
+    const sortedStrongest = service.filterData(normalized, { preset: 'all', sortBy: 'strongest' }, fixedNow);
+    assert.equal(sortedStrongest[0].magnitude, 5.2);
+    assert.equal(sortedStrongest[1].magnitude, 3.6);
+    assert.equal(sortedStrongest[3].magnitude, 2.1);
+});
+
+test('DataService.calculateSeverityCounts buckets events independently of minMagnitude', () => {
+    const service = new DataService();
+    const normalized = service.normalizeRecords(sampleRecords);
+
+    const counts = service.calculateSeverityCounts(normalized, {
+        preset: 'all',
+        minMagnitude: 5.0
+    });
+
+    assert.equal(counts.micro, 2);
+    assert.equal(counts.minor, 1);
+    assert.equal(counts.light, 0);
+    assert.equal(counts.moderate, 1);
+    assert.equal(counts.strong, 0);
+    assert.equal(counts.major, 0);
 });
