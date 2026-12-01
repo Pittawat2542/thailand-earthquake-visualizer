@@ -3,8 +3,22 @@
  * data normalization, multi-dimensional filtering, and statistical analysis.
  */
 
-import { DEFAULT_CONFIG } from './constants.js';
-import { sanitizeUrl, addSpaceBetweenLanguages, parseDateSafe } from './utils.js';
+import { DEFAULT_CONFIG, SEVERITY_LEVELS } from './constants.js';
+import {
+    sanitizeUrl,
+    addSpaceBetweenLanguages,
+    parseDateSafe,
+    getSeverityByMagnitude
+} from './utils.js';
+
+function parseDateBoundary(dateStr, isEnd = false) {
+    if (!dateStr) return null;
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim());
+    const d = isDateOnly
+        ? new Date(`${dateStr.trim()}T${isEnd ? '23:59:59.999' : '00:00:00.000'}`)
+        : new Date(dateStr);
+    return isNaN(d.getTime()) ? null : d;
+}
 
 export class DataService {
     constructor() {
@@ -12,6 +26,7 @@ export class DataService {
         this.lastUpdated = null;
         this.sourceUrl = null;
         this.uniqueLocations = [];
+        this.loadedFromCache = false;
     }
 
     /**
@@ -20,8 +35,8 @@ export class DataService {
     async loadData() {
         let loadedData = null;
         let updateInfo = null;
+        this.loadedFromCache = false;
 
-        // Step 1: Try fetching the local JSON file
         try {
             const [dataRes, updateRes] = await Promise.allSettled([
                 fetch('./data/earthquakes.json', { cache: 'no-cache' }),
@@ -30,7 +45,6 @@ export class DataService {
 
             if (dataRes.status === 'fulfilled' && dataRes.value.ok) {
                 loadedData = await dataRes.value.json();
-                console.log(`[DataService] Loaded ${loadedData.length} records from earthquakes.json`);
             }
 
             if (updateRes.status === 'fulfilled' && updateRes.value.ok) {
@@ -42,7 +56,7 @@ export class DataService {
             console.warn('[DataService] Local fetch encountered an error:', fetchErr.message);
         }
 
-        // Step 2: Fallback to localStorage cache if network/local file is unavailable
+        // Fallback to localStorage cache if network/local file is unavailable
         if (!loadedData || loadedData.length === 0) {
             try {
                 const cached = localStorage.getItem(DEFAULT_CONFIG.localStorageKeys.cachedData);
@@ -50,7 +64,11 @@ export class DataService {
                     const parsed = JSON.parse(cached);
                     if (Array.isArray(parsed) && parsed.length > 0) {
                         loadedData = parsed;
-                        console.log(`[DataService] Restored ${loadedData.length} records from offline localStorage`);
+                        this.loadedFromCache = true;
+                        const lastCheck = localStorage.getItem(DEFAULT_CONFIG.localStorageKeys.lastCheck);
+                        if (!this.lastUpdated && lastCheck) {
+                            this.lastUpdated = parseDateSafe(lastCheck);
+                        }
                     }
                 }
             } catch (storageErr) {
@@ -62,20 +80,18 @@ export class DataService {
             throw new Error('No earthquake data available locally or in cache');
         }
 
-        // Step 3: Normalize and sanitize records
         this.rawData = this.normalizeRecords(loadedData);
-
-        // Step 4: Extract unique locations for dynamic filter options
         this.uniqueLocations = this.extractUniqueLocations(this.rawData);
 
-        // Step 5: Update localStorage cache in background
-        try {
-            localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.cachedData, JSON.stringify(this.rawData));
-            if (this.lastUpdated) {
-                localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.lastCheck, this.lastUpdated.toISOString());
+        if (!this.loadedFromCache) {
+            try {
+                localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.cachedData, JSON.stringify(this.rawData));
+                if (this.lastUpdated) {
+                    localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.lastCheck, this.lastUpdated.toISOString());
+                }
+            } catch {
+                // Ignore quota errors if storage full
             }
-        } catch {
-            // Ignore quota errors if storage full
         }
 
         return this.rawData;
@@ -93,8 +109,7 @@ export class DataService {
                 const longitude = parseFloat(item.longitude);
                 const depth = parseFloat(item.depth) || 0;
                 const link = sanitizeUrl(item.link || '');
-                
-                // Derive a stable unique identifier
+
                 let id = item.id;
                 if (!id) {
                     const linkMatch = link.match(/\/EQ\d+/i);
@@ -129,39 +144,37 @@ export class DataService {
      */
     extractUniqueLocations(records) {
         const counts = new Map();
-        
+
         for (const item of records) {
             const title = item.title.trim();
-            // Split if title contains bilingual separator like "พรมแดน... Myanmar..."
             const parts = title.split(/\s{2,}|\s-\s/);
             const primary = parts[0].trim();
             counts.set(primary, (counts.get(primary) || 0) + 1);
         }
 
         return Array.from(counts.entries())
-            .filter(([_, count]) => count >= 2)
+            .filter(([, count]) => count >= 2)
             .sort((a, b) => b[1] - a[1])
             .map(([name, count]) => ({ name, count }));
     }
 
     /**
-     * Filters the dataset based on state criteria.
+     * Filters and optionally sorts the dataset based on state criteria.
      */
-    filterData(records, filters = {}) {
+    filterData(records, filters = {}, now = new Date()) {
         const {
             preset = '30d',
             startDate = null,
             endDate = null,
             location = 'all',
             minMagnitude = 0,
-            searchQuery = ''
+            searchQuery = '',
+            sortBy = 'newest'
         } = filters;
 
-        const now = new Date();
         const minMag = parseFloat(minMagnitude) || 0;
         const query = searchQuery ? searchQuery.trim().toLowerCase() : '';
 
-        // Calculate time boundary if preset is used
         let startTimeLimit = null;
         if (preset === '24h') {
             startTimeLimit = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -171,29 +184,21 @@ export class DataService {
             startTimeLimit = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
         }
 
-        return records.filter(item => {
-            // Magnitude threshold
+        const customStart = preset === 'custom' ? parseDateBoundary(startDate, false) : null;
+        const customEnd = preset === 'custom' ? parseDateBoundary(endDate, true) : null;
+
+        const filtered = records.filter((item) => {
             if (minMag > 0 && item.magnitude < minMag) {
                 return false;
             }
 
-            // Time filters
             if (preset !== 'all' && preset !== 'custom' && startTimeLimit) {
                 if (item.time < startTimeLimit) return false;
             } else if (preset === 'custom') {
-                if (startDate) {
-                    const start = new Date(startDate);
-                    start.setHours(0, 0, 0, 0);
-                    if (item.time < start) return false;
-                }
-                if (endDate) {
-                    const end = new Date(endDate);
-                    end.setHours(23, 59, 59, 999);
-                    if (item.time > end) return false;
-                }
+                if (customStart && item.time < customStart) return false;
+                if (customEnd && item.time > customEnd) return false;
             }
 
-            // Location filter
             if (location && location !== 'all') {
                 if (location === 'myanmar') {
                     const isMyanmar = item.title.includes('เมียนมา') || item.title.toLowerCase().includes('myanmar');
@@ -201,14 +206,11 @@ export class DataService {
                 } else if (location === 'thailand') {
                     const isThailand = item.title.includes('ไทย') || item.title.toLowerCase().includes('thailand') || item.title.includes('พรมแดน');
                     if (!isThailand) return false;
-                } else {
-                    if (!item.title.toLowerCase().includes(location.toLowerCase())) {
-                        return false;
-                    }
+                } else if (!item.title.toLowerCase().includes(location.toLowerCase())) {
+                    return false;
                 }
             }
 
-            // Search query filter
             if (query) {
                 const inTitle = item.title.toLowerCase().includes(query);
                 const inDesc = item.description ? item.description.toLowerCase().includes(query) : false;
@@ -217,6 +219,29 @@ export class DataService {
 
             return true;
         });
+
+        if (sortBy === 'strongest') {
+            return [...filtered].sort((a, b) =>
+                b.magnitude - a.magnitude || b.time.getTime() - a.time.getTime()
+            );
+        }
+
+        return filtered;
+    }
+
+    /**
+     * Counts events in each Richter severity tier for the current non-magnitude filters.
+     */
+    calculateSeverityCounts(records, filters = {}, now = new Date()) {
+        const counts = Object.fromEntries(SEVERITY_LEVELS.map((lvl) => [lvl.key, 0]));
+        const subset = this.filterData(records, { ...filters, minMagnitude: 0, sortBy: 'newest' }, now);
+
+        for (const eq of subset) {
+            const sev = getSeverityByMagnitude(eq.magnitude);
+            counts[sev.key] = (counts[sev.key] || 0) + 1;
+        }
+
+        return counts;
     }
 
     /**
@@ -237,6 +262,7 @@ export class DataService {
 
         let maxMag = -Infinity;
         let maxEvent = null;
+        let mostRecent = records[0];
         let minDepth = Infinity;
         let maxDepth = -Infinity;
         const regionsSet = new Set();
@@ -246,10 +272,12 @@ export class DataService {
                 maxMag = eq.magnitude;
                 maxEvent = eq;
             }
+            if (eq.time > mostRecent.time) {
+                mostRecent = eq;
+            }
             if (eq.depth < minDepth) minDepth = eq.depth;
             if (eq.depth > maxDepth) maxDepth = eq.depth;
-            
-            // Extract region rough grouping
+
             const region = eq.title.split(' ')[0];
             if (region) regionsSet.add(region);
         }
@@ -258,7 +286,7 @@ export class DataService {
             total: records.length,
             maxMagnitude: maxMag === -Infinity ? 0 : maxMag,
             maxEvent,
-            mostRecent: records[0] || null,
+            mostRecent,
             minDepth: minDepth === Infinity ? 0 : minDepth,
             maxDepth: maxDepth === -Infinity ? 0 : maxDepth,
             regionsCount: regionsSet.size

@@ -1,12 +1,28 @@
 /**
  * Utility functions for date/time formatting, timezone handling,
- * severity classifications, and UI helpers.
+ * severity classifications, sanitization, and UI helpers.
  */
 
 import { SEVERITY_LEVELS, TRANSLATIONS } from './constants.js';
 
+const HTML_ESCAPE_MAP = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+};
+
 /**
- * Normalizes spacing between Thai and Latin script characters.
+ * Escapes HTML special characters to prevent XSS when building template strings.
+ */
+export function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
+
+/**
+ * Normalizes spacing between Thai and Latin/numeric characters.
  */
 export function addSpaceBetweenLanguages(text) {
     if (!text) return '';
@@ -24,18 +40,52 @@ export function sanitizeUrl(url) {
 }
 
 /**
+ * Validates and sanitizes an external URL, allowing only http(s) protocols.
+ */
+export function safeExternalUrl(url) {
+    const clean = sanitizeUrl(String(url || '').trim());
+    if (!clean) return '';
+    try {
+        const parsed = new URL(clean);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? clean : '';
+    } catch {
+        return '';
+    }
+}
+
+/**
+ * Formats latitude and longitude coordinates with hemisphere markers.
+ */
+export function formatCoordinates(lat, lng, decimals = 4) {
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return '-';
+
+    const latHem = latNum >= 0 ? 'N' : 'S';
+    const lngHem = lngNum >= 0 ? 'E' : 'W';
+    return `${Math.abs(latNum).toFixed(decimals)}°${latHem}, ${Math.abs(lngNum).toFixed(decimals)}°${lngHem}`;
+}
+
+/**
+ * Checks whether the user prefers reduced motion.
+ */
+export function prefersReducedMotion() {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
  * Looks up the severity object for a given magnitude.
  */
 export function getSeverityByMagnitude(magnitude) {
     const mag = typeof magnitude === 'number' ? magnitude : parseFloat(magnitude);
     if (isNaN(mag) || mag < 0) return SEVERITY_LEVELS[0];
-    
+
     for (const level of SEVERITY_LEVELS) {
         if (mag >= level.min && mag < level.max) {
             return level;
         }
     }
-    // Fallback to highest severity for >= 7.0
     return SEVERITY_LEVELS[SEVERITY_LEVELS.length - 1];
 }
 
@@ -49,16 +99,15 @@ export function calculatePointRadius(magnitude, isMobile = false) {
 }
 
 /**
- * Safely parse a date or ISO string into a JavaScript Date object.
+ * Safely parses a Date or ISO string into a JavaScript Date object.
  */
 export function parseDateSafe(val) {
     if (!val) return null;
     if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
-    
-    // Check if ISO string
+
     const d = new Date(val);
     if (!isNaN(d.getTime())) return d;
-    
+
     return null;
 }
 
@@ -68,15 +117,13 @@ export function parseDateSafe(val) {
 export function formatBangkokDateTime(date, format = 'dd/MM/yyyy HH:mm:ss') {
     const d = parseDateSafe(date);
     if (!d) return '-';
-    
-    // Use Luxon if available globally, otherwise use Intl
+
     if (typeof window !== 'undefined' && window.luxon && window.luxon.DateTime) {
         return window.luxon.DateTime.fromJSDate(d)
             .setZone('Asia/Bangkok')
             .toFormat(format);
     }
-    
-    // Fallback to Intl.DateTimeFormat
+
     try {
         const formatter = new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Bangkok',
@@ -100,25 +147,25 @@ export function formatBangkokDateTime(date, format = 'dd/MM/yyyy HH:mm:ss') {
 export function formatUtcDateTime(date) {
     const d = parseDateSafe(date);
     if (!d) return '-';
-    
+
     return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
 }
 
 /**
- * Returns a human-readable relative time string ("5m ago", "2h ago", etc.)
+ * Returns a human-readable relative time string ("5m ago", "2h ago", etc.).
  */
 export function formatRelativeTime(date, lang = 'en', now = new Date()) {
     const d = parseDateSafe(date);
     if (!d) return '-';
-    
+
     const diffMs = Math.max(0, now.getTime() - d.getTime());
     const diffSecs = Math.floor(diffMs / 1000);
     const diffMins = Math.floor(diffSecs / 60);
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
-    
+
     const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    
+
     if (diffSecs < 60) {
         return dict.timeAgoSec.replace('{sec}', diffSecs);
     }
@@ -137,7 +184,7 @@ export function formatRelativeTime(date, lang = 'en', now = new Date()) {
 export function getDepthClassification(depthKm, lang = 'en') {
     const depth = parseFloat(depthKm);
     const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    
+
     if (isNaN(depth) || depth <= 70) {
         return { tier: 'shallow', label: dict.depthShallow, color: '#38bdf8' };
     }

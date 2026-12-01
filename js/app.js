@@ -1,209 +1,209 @@
 /**
  * Application controller for Thailand Earthquake Visualizer.
- * Coordinates DataService, MapView, TimelineView, DetailsView,
- * and handles UI state, localization, and theme management.
+ * Coordinates AppStore, DataService, and view components with
+ * keyboard navigation, URL deep-linking, localization, and theme support.
  */
 
-import { TRANSLATIONS, DEFAULT_CONFIG, SEVERITY_LEVELS } from './constants.js';
+import { DEFAULT_CONFIG } from './constants.js';
+import { AppStore } from './store.js';
+import { t, applyTranslationsToDom } from './i18n.js';
 import { DataService } from './data-service.js';
+import { StatsView } from './stats-view.js';
+import { FilterBar } from './filter-bar.js';
 import { MapView } from './map-view.js';
 import { TimelineView } from './timeline-view.js';
 import { DetailsView } from './details-view.js';
-import { formatBangkokDateTime, formatRelativeTime, debounce } from './utils.js';
+import { EventListView } from './event-list-view.js';
+import { formatBangkokDateTime } from './utils.js';
 
 export class App {
     constructor() {
+        this.store = new AppStore();
         this.dataService = new DataService();
+        this.statsView = null;
+        this.filterBar = null;
         this.mapView = null;
         this.timelineView = null;
         this.detailsView = null;
-
-        // Initialize state from storage or defaults
-        const savedLang = localStorage.getItem(DEFAULT_CONFIG.localStorageKeys.lang);
-        const savedTheme = localStorage.getItem(DEFAULT_CONFIG.localStorageKeys.theme);
-        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-        this.state = {
-            lang: savedLang === 'en' ? 'en' : 'th',
-            theme: savedTheme ? savedTheme : (prefersDark ? 'dark' : 'light'),
-            rawData: [],
-            filteredData: [],
-            selectedEvent: null,
-            filters: {
-                preset: '30d',
-                startDate: null,
-                endDate: null,
-                location: 'all',
-                minMagnitude: 0,
-                searchQuery: ''
-            }
-        };
-
+        this.eventListView = null;
         this.refreshTimer = null;
+        this.toastTimer = null;
     }
 
-    /**
-     * Initializes components, loads data, and binds event listeners.
-     */
     async init() {
-        console.log('[App] Initializing application...');
+        const { theme, lang } = this.store.getState();
 
         // Apply theme immediately to prevent flashing
-        this.applyTheme(this.state.theme);
+        this.applyTheme(theme);
 
-        // Initialize view components
+        // Parse deep-linked URL query parameters
+        this.store.parseUrlParams();
+
+        // Initialize modular views
+        this.statsView = new StatsView({
+            onSelectEvent: (eq, src) => this.selectEvent(eq, src)
+        }).init();
+
+        this.filterBar = new FilterBar({
+            onFilterChange: (partial) => {
+                this.store.setFilters(partial);
+                this.applyFilters(true);
+            },
+            onReset: () => this.resetFilters()
+        }).init();
+
         this.mapView = new MapView('map', {
-            theme: this.state.theme,
+            theme,
+            lang,
             onSelect: (eq) => this.selectEvent(eq, 'map'),
-            onHover: (eq) => {}
+            onResetFilters: () => this.resetFilters()
         }).init();
 
         this.timelineView = new TimelineView('timeline', {
-            lang: this.state.lang,
-            theme: this.state.theme,
+            lang,
+            theme,
             onSelect: (eq) => this.selectEvent(eq, 'timeline'),
-            onHover: (eq) => {}
+            onResetFilters: () => this.resetFilters()
         }).init();
 
         this.detailsView = new DetailsView('detailsContent', {
-            lang: this.state.lang
-        });
-
-        // Bind UI events
-        this.bindEvents();
-
-        // Parse any URL search query params
-        this.parseUrlParams();
-
-        // Apply localization to static elements
-        this.applyLanguage(this.state.lang);
-
-        // Fetch and render initial data
-        await this.refreshData();
-
-        // Schedule periodic auto-refresh
-        this.refreshTimer = setInterval(() => {
-            console.log('[App] Auto-refresh triggering...');
-            this.refreshData(false);
-        }, DEFAULT_CONFIG.autoRefreshIntervalMs);
-
-        // Keyboard accessibility: Escape clears selection
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                this.selectEvent(null);
+            lang,
+            onCopyCoordinates: () => {
+                this.showToast(t(this.store.getState().lang, 'copied'), 'success');
             }
         });
 
-        console.log('[App] Initialization complete.');
+        this.eventListView = new EventListView('eventListContent', {
+            lang,
+            onSelect: (eq) => this.selectEvent(eq, 'feed'),
+            onSortChange: (sortBy) => {
+                this.store.setFilters({ sortBy });
+                this.applyFilters(true);
+            }
+        }).init();
+
+        this.bindGlobalEvents();
+        this.applyLanguage(lang);
+
+        await this.refreshData(false);
+
+        this.refreshTimer = setInterval(() => {
+            this.refreshData(false);
+        }, DEFAULT_CONFIG.autoRefreshIntervalMs);
     }
 
-    /**
-     * Fetches fresh data and refreshes all views.
-     */
-    async refreshData(showLoading = true) {
+    async refreshData(showFeedback = true) {
         const refreshBtn = document.getElementById('btnRefresh');
         if (refreshBtn) refreshBtn.classList.add('is-spinning');
 
         try {
-            this.state.rawData = await this.dataService.loadData();
-            this.populateLocationFilter();
+            const rawData = await this.dataService.loadData();
+            this.store.setState({
+                rawData,
+                isOfflineCache: this.dataService.loadedFromCache
+            });
+
+            this.updateOfflineBadge();
             this.applyFilters(false);
             this.updateHeaderTime();
 
-            // Default select the latest event if none is selected
-            if (!this.state.selectedEvent && this.state.filteredData.length > 0) {
-                this.selectEvent(this.state.filteredData[0], 'init');
+            const { selectedEvent, filteredData, lang } = this.store.getState();
+            if (!selectedEvent && filteredData.length > 0) {
+                this.selectEvent(filteredData[0], 'init');
+            }
+
+            if (showFeedback) {
+                const msgKey = this.dataService.loadedFromCache ? 'refreshError' : 'refreshSuccess';
+                this.showToast(t(lang, msgKey), this.dataService.loadedFromCache ? 'warn' : 'success');
             }
         } catch (err) {
             console.error('[App] Error refreshing data:', err);
+            if (showFeedback) {
+                this.showToast(t(this.store.getState().lang, 'loadingError'), 'warn');
+            }
         } finally {
             if (refreshBtn) {
-                setTimeout(() => refreshBtn.classList.remove('is-spinning'), 600);
+                setTimeout(() => refreshBtn.classList.remove('is-spinning'), 500);
             }
         }
     }
 
-    /**
-     * Populates the location filter dropdown with dynamic locations.
-     */
-    populateLocationFilter() {
-        const select = document.getElementById('locationFilter');
-        if (!select || !this.dataService.uniqueLocations) return;
-
-        // Keep default options (all, myanmar, thailand) and append prominent locations
-        const existing = select.querySelectorAll('option');
-        if (existing.length <= 3) {
-            this.dataService.uniqueLocations.slice(0, 10).forEach(loc => {
-                const opt = document.createElement('option');
-                opt.value = loc.name;
-                opt.textContent = `${loc.name} (${loc.count})`;
-                select.appendChild(opt);
-            });
+    updateOfflineBadge() {
+        const badge = document.getElementById('offlineCacheBadge');
+        if (badge) {
+            badge.classList.toggle('is-hidden', !this.store.getState().isOfflineCache);
         }
     }
 
-    /**
-     * Centralized filter dispatcher.
-     * Updates dataset, map markers, timeline chart, and statistics.
-     */
     applyFilters(updateUrl = true) {
-        this.state.filteredData = this.dataService.filterData(this.state.rawData, this.state.filters);
-        const selectedId = this.state.selectedEvent ? this.state.selectedEvent.id : null;
+        const { rawData, filters, lang, selectedEvent } = this.store.getState();
+        const filteredData = this.dataService.filterData(rawData, filters);
+        const severityCounts = this.dataService.calculateSeverityCounts(rawData, filters);
+        const stats = this.dataService.calculateStats(filteredData);
 
-        // 1. Update Map (fixes bug where map never updated)
-        if (this.mapView) {
-            this.mapView.renderMarkers(this.state.filteredData, selectedId);
-        }
+        this.store.setState({ filteredData, severityCounts });
 
-        // 2. Update Timeline Chart
-        if (this.timelineView) {
-            this.timelineView.render(this.state.filteredData, selectedId);
-        }
-
-        // 3. Update Summary Statistics
-        this.updateStatsCards();
-
-        // 4. Check if selected event is still in filtered results
-        if (this.state.selectedEvent) {
-            const stillVisible = this.state.filteredData.some(eq => eq.id === this.state.selectedEvent.id);
+        // Resolve active selection inside the filtered set
+        let nextSelected = selectedEvent;
+        if (nextSelected) {
+            const stillVisible = filteredData.some((eq) => eq.id === nextSelected.id);
             if (!stillVisible) {
-                this.selectEvent(this.state.filteredData[0] || null, 'filter');
+                nextSelected = filteredData[0] || null;
             }
-        } else if (this.state.filteredData.length > 0) {
-            this.selectEvent(this.state.filteredData[0], 'filter');
-        } else {
-            this.selectEvent(null);
+        } else if (filteredData.length > 0) {
+            nextSelected = filteredData[0];
         }
 
-        // 5. Update URL search query params
+        const selectedId = nextSelected ? nextSelected.id : null;
+
+        this.filterBar?.syncFromState({
+            filters,
+            uniqueLocations: this.dataService.uniqueLocations,
+            severityCounts,
+            activeFilterCount: this.store.getActiveFilterCount(),
+            lang
+        });
+
+        this.statsView?.render(stats, rawData.length, lang);
+        this.mapView?.renderMarkers(filteredData, selectedId);
+        this.timelineView?.render(filteredData, selectedId, true, true);
+        this.eventListView?.render(filteredData, selectedId, lang, filters.sortBy);
+
+        if (nextSelected !== selectedEvent) {
+            this.selectEvent(nextSelected, 'filter');
+        } else {
+            this.detailsView?.render(nextSelected, lang);
+        }
+
         if (updateUrl) {
             this.syncUrlParams();
         }
     }
 
-    /**
-     * Selects an earthquake event and synchronizes Inspector, Map, and Timeline.
-     */
     selectEvent(event, source = 'user') {
-        this.state.selectedEvent = event;
+        this.store.setState({ selectedEvent: event });
+        const { lang } = this.store.getState();
         const id = event ? event.id : null;
 
-        // Render Inspector
-        if (this.detailsView) {
-            this.detailsView.render(event, this.state.lang);
+        this.detailsView?.render(event, lang);
+
+        if (this.mapView && source !== 'map') {
+            this.mapView.selectMarker(id, {
+                pan: source !== 'init' && source !== 'filter',
+                openPopup: source !== 'init' && source !== 'filter'
+            });
         }
 
-        // Sync Map
-        if (this.mapView && source !== 'map' && id) {
-            this.mapView.selectMarker(id);
-        }
-
-        // Sync Timeline
-        if (this.timelineView && source !== 'timeline' && id) {
+        if (this.timelineView && source !== 'timeline') {
             this.timelineView.highlightPoint(id);
         }
 
-        // On mobile: scroll to Inspector if user clicked point
+        if (this.eventListView) {
+            this.eventListView.highlightEvent(id, {
+                scrollIntoView: source !== 'feed' && source !== 'init' && source !== 'filter'
+            });
+        }
+
         if (window.innerWidth < 768 && source !== 'init' && source !== 'filter' && event) {
             const inspector = document.getElementById('detailsSection');
             if (inspector) {
@@ -212,327 +212,159 @@ export class App {
         }
     }
 
-    /**
-     * Updates KPI metrics in the summary cards.
-     */
-    updateStatsCards() {
-        const stats = this.dataService.calculateStats(this.state.filteredData);
-        const dict = TRANSLATIONS[this.state.lang];
-
-        // Total count
-        const totalEl = document.getElementById('statTotal');
-        const subCountEl = document.getElementById('statShowingCount');
-        if (totalEl) totalEl.textContent = stats.total;
-        if (subCountEl) {
-            subCountEl.textContent = dict.statShowingCount
-                .replace('{count}', stats.total)
-                .replace('{total}', this.state.rawData.length);
-        }
-
-        // Max magnitude
-        const maxMagEl = document.getElementById('statMaxMag');
-        const maxBadgeEl = document.getElementById('statMaxMagBadge');
-        if (maxMagEl) {
-            maxMagEl.textContent = stats.maxMagnitude > 0 ? `M ${stats.maxMagnitude.toFixed(1)}` : '-';
-        }
-        if (maxBadgeEl && stats.maxEvent) {
-            const sev = SEVERITY_LEVELS.find(l => stats.maxMagnitude >= l.min && stats.maxMagnitude < l.max) || SEVERITY_LEVELS[0];
-            maxBadgeEl.textContent = this.state.lang === 'th' ? sev.nameTh : sev.nameEn;
-            maxBadgeEl.style.backgroundColor = sev.color;
-            maxBadgeEl.style.display = 'inline-block';
-        }
-
-        // Most recent
-        const recentEl = document.getElementById('statRecent');
-        const recentSubEl = document.getElementById('statRecentSub');
-        if (recentEl && stats.mostRecent) {
-            recentEl.textContent = formatRelativeTime(stats.mostRecent.time, this.state.lang);
-        } else if (recentEl) {
-            recentEl.textContent = '-';
-        }
-        if (recentSubEl && stats.mostRecent) {
-            recentSubEl.textContent = stats.mostRecent.title.split(' ')[0];
-        }
-
-        // Depth range
-        const depthEl = document.getElementById('statDepthRange');
-        if (depthEl) {
-            depthEl.textContent = stats.total > 0 ? `${stats.minDepth} - ${stats.maxDepth} km` : '-';
-        }
-    }
-
-    /**
-     * Updates header status timestamp.
-     */
     updateHeaderTime() {
         const lastUpdateEl = document.getElementById('lastUpdate');
+        const { lang } = this.store.getState();
         const time = this.dataService.lastUpdated || new Date();
         const formatted = formatBangkokDateTime(time, 'dd MMM yyyy, HH:mm:ss');
-        const dict = TRANSLATIONS[this.state.lang];
         if (lastUpdateEl) {
-            lastUpdateEl.textContent = `${dict.lastUpdate} ${formatted} (GMT+7)`;
+            lastUpdateEl.textContent = `${t(lang, 'lastUpdate')} ${formatted} (GMT+7)`;
         }
     }
 
-    /**
-     * Changes language and updates all UI labels and active views.
-     */
     applyLanguage(lang) {
-        this.state.lang = lang;
-        localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.lang, lang);
-        const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-
+        this.store.setState({ lang });
         document.documentElement.lang = lang;
 
-        // Toggle button states
         const btnTh = document.getElementById('langTh');
         const btnEn = document.getElementById('langEn');
         if (btnTh && btnEn) {
             btnTh.classList.toggle('active', lang === 'th');
-            btnTh.setAttribute('aria-pressed', lang === 'th');
+            btnTh.setAttribute('aria-pressed', String(lang === 'th'));
             btnEn.classList.toggle('active', lang === 'en');
-            btnEn.setAttribute('aria-pressed', lang === 'en');
+            btnEn.setAttribute('aria-pressed', String(lang === 'en'));
         }
 
-        // Text replacements by data-i18n attribute
-        document.querySelectorAll('[data-i18n]').forEach(el => {
-            const key = el.getAttribute('data-i18n');
-            if (dict[key]) {
-                el.textContent = dict[key];
-            }
+        applyTranslationsToDom(lang);
+
+        const { rawData, filteredData, selectedEvent, severityCounts, filters, theme } = this.store.getState();
+        const stats = this.dataService.calculateStats(filteredData);
+
+        this.updateThemeToggleButton(theme, lang);
+        this.detailsView?.render(selectedEvent, lang);
+        this.timelineView?.setLanguage(lang);
+        this.mapView?.setLanguage(lang);
+        this.statsView?.render(stats, rawData.length, lang);
+        this.eventListView?.render(filteredData, selectedEvent?.id || null, lang, filters.sortBy);
+        this.filterBar?.syncFromState({
+            filters,
+            uniqueLocations: this.dataService.uniqueLocations,
+            severityCounts,
+            activeFilterCount: this.store.getActiveFilterCount(),
+            lang
         });
-
-        // Placeholders
-        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-            const key = el.getAttribute('data-i18n-placeholder');
-            if (dict[key]) {
-                el.setAttribute('placeholder', dict[key]);
-            }
-        });
-
-        // Update active views
-        if (this.detailsView) {
-            this.detailsView.render(this.state.selectedEvent, lang);
-        }
-        if (this.timelineView) {
-            this.timelineView.currentLang = lang;
-            this.timelineView.updateDimensions();
-        }
-        this.updateStatsCards();
         this.updateHeaderTime();
     }
 
-    /**
-     * Toggles between Dark and Light mode.
-     */
+    updateThemeToggleButton(theme, lang) {
+        const themeBtn = document.getElementById('btnThemeToggle');
+        if (!themeBtn) return;
+
+        const isDark = theme === 'dark';
+        const label = t(lang, isDark ? 'switchToLight' : 'switchToDark');
+        themeBtn.setAttribute('aria-label', label);
+        themeBtn.setAttribute('title', label);
+        themeBtn.innerHTML = isDark
+            ? `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+            : `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+    }
+
     applyTheme(theme) {
-        this.state.theme = theme;
-        localStorage.setItem(DEFAULT_CONFIG.localStorageKeys.theme, theme);
+        this.store.setState({ theme });
+        const { lang } = this.store.getState();
         document.documentElement.setAttribute('data-theme', theme);
 
-        const themeBtn = document.getElementById('btnThemeToggle');
-        if (themeBtn) {
-            const isDark = theme === 'dark';
-            themeBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
-            themeBtn.innerHTML = isDark
-                ? `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
-                : `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+            metaTheme.setAttribute('content', theme === 'dark' ? '#0b0f19' : '#f8fafc');
         }
 
-        // Notify map and timeline
-        if (this.mapView) {
-            this.mapView.setTheme(theme);
-        }
+        this.updateThemeToggleButton(theme, lang);
+
+        this.mapView?.setTheme(theme);
         if (this.timelineView) {
             this.timelineView.currentTheme = theme;
         }
     }
 
-    /**
-     * Binds UI events.
-     */
-    bindEvents() {
-        // Language switcher
-        const btnTh = document.getElementById('langTh');
-        const btnEn = document.getElementById('langEn');
-        if (btnTh) btnTh.addEventListener('click', () => this.applyLanguage('th'));
-        if (btnEn) btnEn.addEventListener('click', () => this.applyLanguage('en'));
-
-        // Theme toggle
-        const themeBtn = document.getElementById('btnThemeToggle');
-        if (themeBtn) {
-            themeBtn.addEventListener('click', () => {
-                this.applyTheme(this.state.theme === 'dark' ? 'light' : 'dark');
-            });
-        }
-
-        // Refresh button
-        const refreshBtn = document.getElementById('btnRefresh');
-        if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => this.refreshData(true));
-        }
-
-        // Date Preset Buttons (24h, 7d, 30d, all)
-        const presetButtons = document.querySelectorAll('.preset-btn');
-        const customDateInputs = document.getElementById('customDateInputs');
-
-        presetButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                presetButtons.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-
-                const preset = btn.getAttribute('data-preset');
-                this.state.filters.preset = preset;
-
-                if (customDateInputs) {
-                    customDateInputs.style.display = preset === 'custom' ? 'flex' : 'none';
-                }
-
-                this.applyFilters();
-            });
-        });
-
-        // Custom date pickers
-        const startDateInput = document.getElementById('startDate');
-        const endDateInput = document.getElementById('endDate');
-        if (startDateInput && endDateInput) {
-            startDateInput.addEventListener('change', () => {
-                this.state.filters.preset = 'custom';
-                this.state.filters.startDate = startDateInput.value;
-                this.applyFilters();
-            });
-            endDateInput.addEventListener('change', () => {
-                this.state.filters.preset = 'custom';
-                this.state.filters.endDate = endDateInput.value;
-                this.applyFilters();
-            });
-        }
-
-        // Location dropdown
-        const locationSelect = document.getElementById('locationFilter');
-        if (locationSelect) {
-            locationSelect.addEventListener('change', (e) => {
-                this.state.filters.location = e.target.value;
-                this.applyFilters();
-            });
-        }
-
-        // Minimum magnitude dropdown
-        const magnitudeSelect = document.getElementById('magnitudeFilter');
-        if (magnitudeSelect) {
-            magnitudeSelect.addEventListener('change', (e) => {
-                this.state.filters.minMagnitude = parseFloat(e.target.value) || 0;
-                this.applyFilters();
-            });
-        }
-
-        // Search text input (debounced 250ms)
-        const searchInput = document.getElementById('searchInput');
-        if (searchInput) {
-            const debouncedSearch = debounce((val) => {
-                this.state.filters.searchQuery = val;
-                this.applyFilters();
-            }, 250);
-
-            searchInput.addEventListener('input', (e) => debouncedSearch(e.target.value));
-        }
-
-        // Reset filters button
-        const resetBtn = document.getElementById('btnResetFilters');
-        if (resetBtn) {
-            resetBtn.addEventListener('click', () => this.resetFilters());
-        }
-
-        // Interactive Magnitude Legend items
-        document.querySelectorAll('.legend-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const minMag = parseFloat(item.getAttribute('data-min-mag')) || 0;
-                if (magnitudeSelect) {
-                    magnitudeSelect.value = minMag.toString();
-                }
-                this.state.filters.minMagnitude = minMag;
-                this.applyFilters();
-            });
-        });
-    }
-
-    /**
-     * Resets all filters back to default.
-     */
     resetFilters() {
-        this.state.filters = {
-            preset: '30d',
-            startDate: null,
-            endDate: null,
-            location: 'all',
-            minMagnitude: 0,
-            searchQuery: ''
-        };
+        this.store.resetFilters();
+        this.applyFilters(true);
+    }
 
-        // Reset UI elements
-        const locSelect = document.getElementById('locationFilter');
-        if (locSelect) locSelect.value = 'all';
+    syncUrlParams() {
+        const params = this.store.toUrlSearchParams();
+        const query = params.toString();
+        const newUrl = window.location.pathname + (query ? `?${query}` : '');
+        window.history.replaceState({}, '', newUrl);
+    }
 
-        const magSelect = document.getElementById('magnitudeFilter');
-        if (magSelect) magSelect.value = '0';
+    showToast(message, type = 'info') {
+        const region = document.getElementById('toastRegion');
+        if (!region) return;
 
-        const search = document.getElementById('searchInput');
-        if (search) search.value = '';
+        region.innerHTML = '';
+        const pill = document.createElement('div');
+        pill.className = `toast-pill toast-pill--${type}`;
+        pill.textContent = message;
+        region.appendChild(pill);
+        region.classList.add('is-visible');
 
-        document.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-preset') === '30d');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+            region.classList.remove('is-visible');
+        }, 2600);
+    }
+
+    bindGlobalEvents() {
+        document.getElementById('langTh')?.addEventListener('click', () => this.applyLanguage('th'));
+        document.getElementById('langEn')?.addEventListener('click', () => this.applyLanguage('en'));
+
+        document.getElementById('btnThemeToggle')?.addEventListener('click', () => {
+            const nextTheme = this.store.getState().theme === 'dark' ? 'light' : 'dark';
+            this.applyTheme(nextTheme);
         });
 
-        const customInputs = document.getElementById('customDateInputs');
-        if (customInputs) customInputs.style.display = 'none';
+        document.getElementById('btnRefresh')?.addEventListener('click', () => this.refreshData(true));
 
-        this.applyFilters();
-    }
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            const tag = e.target?.tagName;
+            const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
 
-    /**
-     * Parses URL search parameters for deep-linking.
-     */
-    parseUrlParams() {
-        const params = new URLSearchParams(window.location.search);
-        if (params.has('minMag')) {
-            const mag = parseFloat(params.get('minMag'));
-            if (!isNaN(mag)) this.state.filters.minMagnitude = mag;
-        }
-        if (params.has('loc')) {
-            this.state.filters.location = params.get('loc');
-        }
-        if (params.has('preset')) {
-            this.state.filters.preset = params.get('preset');
-        }
-        if (params.has('q')) {
-            this.state.filters.searchQuery = params.get('q');
-        }
-    }
+            if (e.key === '/' && !isEditable) {
+                e.preventDefault();
+                document.getElementById('searchInput')?.focus();
+                return;
+            }
 
-    /**
-     * Serializes current filters to browser URL without reload.
-     */
-    syncUrlParams() {
-        const params = new URLSearchParams();
-        if (this.state.filters.minMagnitude > 0) {
-            params.set('minMag', this.state.filters.minMagnitude);
-        }
-        if (this.state.filters.location !== 'all') {
-            params.set('loc', this.state.filters.location);
-        }
-        if (this.state.filters.preset !== '30d') {
-            params.set('preset', this.state.filters.preset);
-        }
-        if (this.state.filters.searchQuery) {
-            params.set('q', this.state.filters.searchQuery);
-        }
+            if (e.key === 'Escape') {
+                if (tag === 'INPUT' && e.target.id === 'searchInput') {
+                    e.target.blur();
+                } else {
+                    this.selectEvent(null, 'keyboard');
+                }
+                return;
+            }
 
-        const newUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : '');
-        window.history.replaceState({}, '', newUrl);
+            if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isEditable) {
+                const { filteredData, selectedEvent } = this.store.getState();
+                if (!filteredData || filteredData.length === 0) return;
+
+                e.preventDefault();
+                const currentIndex = selectedEvent
+                    ? filteredData.findIndex((eq) => eq.id === selectedEvent.id)
+                    : -1;
+                const delta = e.key === 'ArrowDown' ? 1 : -1;
+                const nextIndex = currentIndex === -1
+                    ? 0
+                    : Math.max(0, Math.min(filteredData.length - 1, currentIndex + delta));
+                this.selectEvent(filteredData[nextIndex], 'keyboard');
+            }
+        });
     }
 }
 
-// Instantiate and start app on DOM ready
 document.addEventListener('DOMContentLoaded', () => {
     const app = new App();
     app.init();
