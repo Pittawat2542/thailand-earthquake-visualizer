@@ -21,9 +21,11 @@
   ],
   "author": "Pittawat Taveekitworachai",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "dependencies": {
-    "jsdom": "^26.0.0",
-    "luxon": "^3.6.0",
-    "node-fetch": "^2.7.0"
+    "jsdom": "^31.0.1",
+    "luxon": "^3.7.2"
   }
-} 
+}
