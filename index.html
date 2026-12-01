@@ -7,7 +7,7 @@
     <meta name="keywords" content="earthquake, thailand, seismic activity, earthquake visualization, thai meteorological department, earthquake timeline">
     <meta name="author" content="Pittawat Taveekitworachai">
     <meta name="robots" content="index, follow">
-    
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://pittawat2542.github.io/thailand-earthquake-visualizer/">
@@ -22,22 +22,22 @@
     <meta property="twitter:description" content="Interactive seismic dashboard and timeline visualization of earthquake data from Thailand and surrounding regions.">
     <meta property="twitter:image" content="https://pittawat2542.github.io/thailand-earthquake-visualizer/public/img/og-image.png">
 
-    <!-- Google Fonts - Sarabun -->
+    <!-- Google Fonts - Sarabun & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     <!-- Favicon & Manifest -->
     <link rel="icon" href="public/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="public/img/apple-touch-icon.png">
     <link rel="manifest" href="public/manifest.json">
-    
+
     <!-- Theme color for mobile browsers -->
     <meta name="theme-color" content="#0b0f19">
-    
+
     <title>Thailand Earthquake Visualizer | ระบบติดตามแผ่นดินไหว</title>
     <link rel="stylesheet" href="style.css">
-    
+
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
     {
@@ -61,14 +61,16 @@
     </script>
 
     <!-- External Visualizer Libraries -->
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/luxon@3.6.0/build/global/luxon.min.js"></script>
-    
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.7.2/build/global/luxon.min.js"></script>
+
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
+    <a href="#main-content" class="skip-link" data-i18n="skipToContent">Skip to main content</a>
+
     <!-- Site Header -->
     <header class="site-header">
         <div class="container header-inner">
@@ -80,29 +82,32 @@
                 </div>
                 <div class="brand-titles">
                     <h1 class="site-title" data-i18n="siteTitle">Thailand Earthquake Visualizer</h1>
-                    <div class="live-indicator">
-                        <span class="pulse-dot"></span>
-                        <span data-i18n="liveFeed">LIVE MONITOR</span>
+                    <div class="brand-status-row">
+                        <div class="live-indicator">
+                            <span class="pulse-dot" aria-hidden="true"></span>
+                            <span data-i18n="liveFeed">LIVE MONITOR</span>
+                        </div>
+                        <span id="offlineCacheBadge" class="cache-pill is-hidden" data-i18n="offlineCacheNotice">Offline cache</span>
                     </div>
                 </div>
             </div>
 
             <div class="header-controls">
-                <span class="last-update-text" id="lastUpdate">Loading data...</span>
+                <span class="last-update-text" id="lastUpdate" data-i18n="loadingData">Loading earthquake data...</span>
 
-                <button class="btn-icon" id="btnRefresh" title="Refresh data" aria-label="Refresh data">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button type="button" class="btn-icon" id="btnRefresh" data-i18n-title="refreshBtn" data-i18n-aria-label="refreshBtn" title="Refresh data" aria-label="Refresh data">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
                     </svg>
                 </button>
 
                 <div class="lang-switch-group" role="toolbar" aria-label="Language selection">
-                    <button id="langTh" class="lang-pill active" aria-pressed="true">ไทย</button>
-                    <button id="langEn" class="lang-pill" aria-pressed="false">EN</button>
+                    <button type="button" id="langTh" class="lang-pill active" aria-pressed="true">ไทย</button>
+                    <button type="button" id="langEn" class="lang-pill" aria-pressed="false">EN</button>
                 </div>
 
-                <button class="btn-icon" id="btnThemeToggle" title="Toggle theme" aria-label="Toggle theme">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button type="button" class="btn-icon" id="btnThemeToggle" data-i18n-title="themeToggle" data-i18n-aria-label="themeToggle" title="Toggle theme" aria-label="Toggle theme">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <circle cx="12" cy="12" r="5"/>
                         <line x1="12" y1="1" x2="12" y2="3"/>
                         <line x1="12" y1="21" x2="12" y2="23"/>
@@ -118,13 +123,13 @@
         </div>
     </header>
 
-    <main class="container">
+    <main id="main-content" class="container">
         <!-- Summary KPI Metrics Section -->
         <section class="kpi-section" aria-label="Summary Statistics">
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <div class="kpi-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                         </svg>
                     </div>
@@ -133,29 +138,30 @@
                         <div class="kpi-value-row">
                             <span class="kpi-value" id="statTotal">0</span>
                         </div>
-                        <span class="kpi-subtext" id="statShowingCount">Showing 0 events</span>
+                        <span class="kpi-subtext" id="statShowingCount">Showing 0 of 0</span>
                     </div>
                 </div>
 
-                <div class="kpi-card">
-                    <div class="kpi-icon" style="color: var(--severity-strong)">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                <button type="button" class="kpi-card kpi-card--interactive" id="kpiMaxMagCard">
+                    <div class="kpi-icon kpi-icon--danger" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                         </svg>
                     </div>
                     <div class="kpi-content">
                         <span class="kpi-label" data-i18n="statMaxMagLabel">Max Magnitude</span>
                         <div class="kpi-value-row">
                             <span class="kpi-value" id="statMaxMag">-</span>
-                            <span class="kpi-badge" id="statMaxMagBadge" style="display: none;">-</span>
+                            <span class="kpi-badge" id="statMaxMagBadge" style="display: none;"></span>
                         </div>
-                        <span class="kpi-subtext">Peak recorded tremor</span>
+                        <span class="kpi-subtext" data-i18n="statMaxMagSub">Peak recorded tremor</span>
                     </div>
-                </div>
+                    <span class="kpi-action-hint" data-i18n="statClickToInspect">Click to inspect</span>
+                </button>
 
-                <div class="kpi-card">
-                    <div class="kpi-icon" style="color: var(--accent)">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button type="button" class="kpi-card kpi-card--interactive" id="kpiRecentCard">
+                    <div class="kpi-icon kpi-icon--accent" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="10"/>
                             <polyline points="12 6 12 12 16 14"/>
                         </svg>
@@ -167,21 +173,23 @@
                         </div>
                         <span class="kpi-subtext" id="statRecentSub">-</span>
                     </div>
-                </div>
+                    <span class="kpi-action-hint" data-i18n="statClickToInspect">Click to inspect</span>
+                </button>
 
                 <div class="kpi-card">
-                    <div class="kpi-icon" style="color: var(--severity-minor)">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2a10 10 0 1 0 10 10H12V2z"/>
-                            <path d="M12 12L2.1 12a10 10 0 0 0 9.9 10V12z"/>
+                    <div class="kpi-icon kpi-icon--depth" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2v20"/>
+                            <path d="m17 17-5 5-5-5"/>
+                            <path d="M5 5h14"/>
                         </svg>
                     </div>
                     <div class="kpi-content">
-                        <span class="kpi-label" data-i18n="statDepthRangeLabel">Focal Depth</span>
+                        <span class="kpi-label" data-i18n="statDepthRangeLabel">Depth Range</span>
                         <div class="kpi-value-row">
                             <span class="kpi-value" id="statDepthRange">-</span>
                         </div>
-                        <span class="kpi-subtext">Crustal range</span>
+                        <span class="kpi-subtext" data-i18n="statDepthRangeSub">Crustal range</span>
                     </div>
                 </div>
             </div>
@@ -192,18 +200,18 @@
             <div class="filter-bar">
                 <div class="filter-left-group">
                     <!-- Quick Date Presets -->
-                    <div class="date-presets" role="group" aria-label="Date range preset">
-                        <button class="preset-btn" data-preset="24h" data-i18n="datePreset24h">24 Hours</button>
-                        <button class="preset-btn" data-preset="7d" data-i18n="datePreset7d">7 Days</button>
-                        <button class="preset-btn active" data-preset="30d" data-i18n="datePreset30d">30 Days</button>
-                        <button class="preset-btn" data-preset="all" data-i18n="datePresetAll">All Time</button>
-                        <button class="preset-btn" data-preset="custom">Custom</button>
+                    <div class="date-presets" role="group" data-i18n-aria-label="dateFilterLabel" aria-label="Date Range">
+                        <button type="button" class="preset-btn" data-preset="24h" data-i18n="datePreset24h" aria-pressed="false">24 Hours</button>
+                        <button type="button" class="preset-btn" data-preset="7d" data-i18n="datePreset7d" aria-pressed="false">7 Days</button>
+                        <button type="button" class="preset-btn active" data-preset="30d" data-i18n="datePreset30d" aria-pressed="true">30 Days</button>
+                        <button type="button" class="preset-btn" data-preset="all" data-i18n="datePresetAll" aria-pressed="false">All Time</button>
+                        <button type="button" class="preset-btn" data-preset="custom" data-i18n="datePresetCustom" aria-pressed="false">Custom</button>
                     </div>
 
-                    <!-- Custom Date Range (hidden by default) -->
-                    <div class="custom-dates" id="customDateInputs" style="display: none;">
+                    <!-- Custom Date Range -->
+                    <div class="custom-dates is-hidden" id="customDateInputs">
                         <input type="date" id="startDate" aria-label="Start Date">
-                        <span style="font-size: 0.8rem; color: var(--text-dim);" data-i18n="dateRangeSeparator">to</span>
+                        <span class="custom-date-sep" data-i18n="dateRangeSeparator">to</span>
                         <input type="date" id="endDate" aria-label="End Date">
                     </div>
                 </div>
@@ -211,37 +219,43 @@
                 <div class="filter-dropdowns">
                     <!-- Location Selector -->
                     <div class="select-box">
-                        <select id="locationFilter" aria-label="Filter by region">
+                        <select id="locationFilter" data-i18n-aria-label="locationFilterLabel" aria-label="Location / Region">
                             <option value="all" data-i18n="locationFilterAll">All locations</option>
                             <option value="myanmar" data-i18n="locationFilterMyanmar">Myanmar only</option>
-                            <option value="thailand" data-i18n="locationFilterThailand">Thailand & Border</option>
+                            <option value="thailand" data-i18n="locationFilterThailand">Thailand &amp; Border</option>
                         </select>
-                        <svg class="select-box-arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        <svg class="select-box-arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                     </div>
 
                     <!-- Minimum Magnitude Selector -->
                     <div class="select-box">
-                        <select id="magnitudeFilter" aria-label="Filter by magnitude">
+                        <select id="magnitudeFilter" data-i18n-aria-label="magnitudeFilterLabel" aria-label="Minimum Magnitude">
                             <option value="0" data-i18n="magnitudeFilterAll">All magnitudes (≥ 0.0)</option>
                             <option value="2">≥ 2.0 ML</option>
                             <option value="3">≥ 3.0 ML</option>
                             <option value="4">≥ 4.0 ML</option>
                             <option value="5">≥ 5.0 ML</option>
                             <option value="6">≥ 6.0 ML</option>
+                            <option value="7">≥ 7.0 ML</option>
                         </select>
-                        <svg class="select-box-arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        <svg class="select-box-arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                     </div>
 
                     <!-- Text Search Box -->
                     <div class="search-box">
-                        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input type="text" id="searchInput" placeholder="Search location..." data-i18n-placeholder="searchPlaceholder" aria-label="Search earthquakes">
+                        <kbd class="search-kbd" id="searchKbdHint" aria-hidden="true">/</kbd>
+                        <button type="button" class="btn-clear-search is-hidden" id="btnClearSearch" data-i18n-aria-label="clearSearch" data-i18n-title="clearSearch" aria-label="Clear search" title="Clear search">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
                     </div>
 
                     <!-- Reset Filters Button -->
-                    <button class="btn-reset" id="btnResetFilters" title="Reset all filters">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <button type="button" class="btn-reset" id="btnResetFilters" data-i18n-title="resetFiltersCta" title="Reset filters">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                         <span data-i18n="resetFilters">Reset</span>
+                        <span id="activeFilterBadge" class="active-filter-badge is-hidden"></span>
                     </button>
                 </div>
             </div>
@@ -252,35 +266,41 @@
             <div class="legend-bar">
                 <span class="legend-title" data-i18n="legendTitle">Magnitude Scale (Richter):</span>
                 <div class="legend-items">
-                    <button class="legend-item" data-min-mag="0" title="Filter Micro earthquakes">
+                    <button type="button" class="legend-item" data-severity="micro" data-min-mag="0" aria-pressed="false" style="--sev-color: var(--severity-micro);">
                         <span class="legend-color-dot" style="background-color: var(--severity-micro);"></span>
-                        <span data-i18n="severityMicro">Micro (< 3.0)</span>
+                        <span data-i18n="severityMicro">Micro (&lt; 3.0)</span>
+                        <span class="legend-count">0</span>
                     </button>
-                    <button class="legend-item" data-min-mag="3" title="Filter Minor earthquakes">
+                    <button type="button" class="legend-item" data-severity="minor" data-min-mag="3" aria-pressed="false" style="--sev-color: var(--severity-minor);">
                         <span class="legend-color-dot" style="background-color: var(--severity-minor);"></span>
                         <span data-i18n="severityMinor">Minor (3.0 - 3.9)</span>
+                        <span class="legend-count">0</span>
                     </button>
-                    <button class="legend-item" data-min-mag="4" title="Filter Light earthquakes">
+                    <button type="button" class="legend-item" data-severity="light" data-min-mag="4" aria-pressed="false" style="--sev-color: var(--severity-light);">
                         <span class="legend-color-dot" style="background-color: var(--severity-light);"></span>
                         <span data-i18n="severityLight">Light (4.0 - 4.9)</span>
+                        <span class="legend-count">0</span>
                     </button>
-                    <button class="legend-item" data-min-mag="5" title="Filter Moderate earthquakes">
+                    <button type="button" class="legend-item" data-severity="moderate" data-min-mag="5" aria-pressed="false" style="--sev-color: var(--severity-moderate);">
                         <span class="legend-color-dot" style="background-color: var(--severity-moderate);"></span>
                         <span data-i18n="severityModerate">Moderate (5.0 - 5.9)</span>
+                        <span class="legend-count">0</span>
                     </button>
-                    <button class="legend-item" data-min-mag="6" title="Filter Strong earthquakes">
+                    <button type="button" class="legend-item" data-severity="strong" data-min-mag="6" aria-pressed="false" style="--sev-color: var(--severity-strong);">
                         <span class="legend-color-dot" style="background-color: var(--severity-strong);"></span>
                         <span data-i18n="severityStrong">Strong (6.0 - 6.9)</span>
+                        <span class="legend-count">0</span>
                     </button>
-                    <button class="legend-item" data-min-mag="7" title="Filter Major earthquakes">
+                    <button type="button" class="legend-item" data-severity="major" data-min-mag="7" aria-pressed="false" style="--sev-color: var(--severity-major);">
                         <span class="legend-color-dot" style="background-color: var(--severity-major);"></span>
                         <span data-i18n="severityMajor">Major (≥ 7.0)</span>
+                        <span class="legend-count">0</span>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- Main Dashboard View Grid (Map & Timeline on Left, Inspector on Right) -->
+        <!-- Main Dashboard View Grid -->
         <div class="dashboard-grid">
             <!-- Left Column: Map + Timeline -->
             <div class="dash-left-col">
@@ -288,37 +308,76 @@
                 <div class="dash-card map-card" id="mapCard">
                     <div class="card-header">
                         <h2 class="card-title">
-                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
                             <span data-i18n="mapTitle">Interactive Earthquake Map</span>
                         </h2>
+                        <div class="card-header-actions">
+                            <span id="mapEventCount" class="header-meta-pill">0 events</span>
+                            <button type="button" class="btn-header-pill" id="btnFitMap" data-i18n-title="fitAllMarkers" title="Fit all">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                                <span data-i18n="fitAllMarkers">Fit all</span>
+                            </button>
+                        </div>
                     </div>
-                    <div id="map" class="map-container"></div>
+                    <div class="visual-stage">
+                        <div id="map" class="map-container"></div>
+                        <div id="mapEmptyState" class="empty-overlay is-hidden">
+                            <p data-i18n="noData">No earthquakes found matching the selected filters.</p>
+                            <button type="button" class="btn-empty-reset" id="btnMapEmptyReset" data-i18n="resetFiltersCta">Reset filters</button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Timeline Card -->
                 <div class="dash-card timeline-card" id="timelineCard">
                     <div class="card-header">
                         <h2 class="card-title">
-                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                             <span data-i18n="timelineTitle">Timeline (Magnitude vs Date)</span>
                         </h2>
-                        <span style="font-size: 0.75rem; color: var(--text-dim);" data-i18n="timezoneNote">Times in GMT+7 (Asia/Bangkok)</span>
+                        <div class="card-header-actions">
+                            <span class="header-hint-text" data-i18n="zoomHint">Scroll to zoom, drag to pan</span>
+                            <span class="header-meta-pill" data-i18n="timezoneNote">Times in GMT+7 (Asia/Bangkok)</span>
+                        </div>
                     </div>
-                    <div id="timeline" class="timeline-container" aria-live="polite"></div>
+                    <div class="visual-stage">
+                        <div id="timeline" class="timeline-container" aria-live="polite"></div>
+                        <div id="timelineEmptyState" class="empty-overlay is-hidden">
+                            <p data-i18n="noData">No earthquakes found matching the selected filters.</p>
+                            <button type="button" class="btn-empty-reset" id="btnTimelineEmptyReset" data-i18n="resetFiltersCta">Reset filters</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Right Column: Earthquake Inspector -->
+            <!-- Right Column: Earthquake Inspector + Event Feed -->
             <div class="dash-right-col">
                 <div class="dash-card inspector-card-wrapper" id="detailsSection">
                     <div class="card-header">
                         <h2 class="card-title">
-                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                             <span data-i18n="detailsTitle">Earthquake Inspector</span>
                         </h2>
                     </div>
                     <div id="detailsContent">
                         <!-- Populated dynamically by DetailsView -->
+                    </div>
+                </div>
+
+                <div class="dash-card feed-card" id="eventFeedCard">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <svg class="card-title-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                            <span data-i18n="eventFeedTitle">Seismic Event Feed</span>
+                            <span id="feedCountBadge" class="feed-count-badge">0</span>
+                        </h2>
+                        <div class="feed-sort-group" role="group" aria-label="Sort events">
+                            <button type="button" id="sortNewest" class="sort-pill active" data-i18n="sortNewest" aria-pressed="true">Newest</button>
+                            <button type="button" id="sortStrongest" class="sort-pill" data-i18n="sortStrongest" aria-pressed="false">Strongest</button>
+                        </div>
+                    </div>
+                    <div id="eventListContent" class="feed-list">
+                        <!-- Populated dynamically by EventListView -->
                     </div>
                 </div>
             </div>
@@ -329,19 +388,22 @@
     <footer class="site-footer">
         <div class="container footer-content">
             <p>
-                <span data-i18n="dataSourceText">Data source:</span> 
-                <a href="https://earthquake.tmd.go.th/inside.html?ps=200" target="_blank" rel="noopener" class="footer-link">
+                <span data-i18n="dataSourceText">Data source:</span>
+                <a href="https://earthquake.tmd.go.th/inside.html?ps=200" target="_blank" rel="noopener noreferrer" class="footer-link">
                     Thailand Meteorological Department (TMD)
                 </a>
             </p>
             <div class="footer-links">
-                <a href="https://github.com/Pittawat2542/thailand-earthquake-visualizer" target="_blank" rel="noopener" class="footer-link">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                <a href="https://github.com/Pittawat2542/thailand-earthquake-visualizer" target="_blank" rel="noopener noreferrer" class="footer-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
                     <span data-i18n="sourceCodeText">GitHub</span>
                 </a>
             </div>
         </div>
     </footer>
+
+    <!-- Toast Notification Region -->
+    <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Application Module -->
     <script type="module" src="js/app.js"></script>

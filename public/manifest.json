@@ -4,8 +4,8 @@
   "description": "Interactive visualization of earthquake data in Thailand, with real-time updates and historical data.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f9fafc",
-  "theme_color": "#1a56db",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
   "icons": [
     {
       "src": "img/favicon.svg",
@@ -35,13 +35,13 @@
   "shortcuts": [
     {
       "name": "Latest Earthquakes",
-      "url": "/?filter=latest",
-      "description": "View the latest earthquakes in Thailand"
+      "url": "./?preset=24h",
+      "description": "View earthquakes from the last 24 hours"
     },
     {
       "name": "High Magnitude",
-      "url": "/?filter=high",
-      "description": "View high magnitude earthquakes in Thailand"
+      "url": "./?minMag=4&preset=all",
+      "description": "View M4.0+ earthquakes in Thailand and surrounding regions"
     }
   ],
   "lang": "en",
