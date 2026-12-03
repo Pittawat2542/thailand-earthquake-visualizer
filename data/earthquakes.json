@@ -1,5 +1,60 @@
 [
   {
+    "title": "ประเทศเมียนมา Myanmar",
+    "link": "https://earthquake.tmd.go.th/EQ17527",
+    "latitude": 21.14,
+    "longitude": 99.99,
+    "depth": 10,
+    "magnitude": 2.1,
+    "time": "2026-12-03T00:29:10.000Z",
+    "description": "[EN] Micro Earthquake (2.1 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (2.1 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "ต.ป่าก่อดำ อ.แม่ลาว จ.เชียงราย Tambon Pa Ko Dam, Amphoe MaeLao, ChiangRai",
+    "link": "https://earthquake.tmd.go.th/EQ17526",
+    "latitude": 19.78,
+    "longitude": 99.74,
+    "depth": 1,
+    "magnitude": 1.5,
+    "time": "2026-12-02T14:15:41.000Z",
+    "description": "[EN] Micro Earthquake (1.5 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.5 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "มณฑลยูนนาน, ประเทศจีน Yunnan, China",
+    "link": "https://earthquake.tmd.go.th/EQ17525",
+    "latitude": 25,
+    "longitude": 99.47,
+    "depth": 10,
+    "magnitude": 3.8,
+    "time": "2026-12-02T09:10:00.000Z",
+    "description": "[EN] Minor Earthquake (3.8 ML) - SAFETY ADVICE: No special actions needed: May be felt by individuals at rest on upper floors. Stay informed.\n\n[TH] แผ่นดินไหวระดับMinor (3.8 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการพิเศษ: อาจรู้สึกได้เฉพาะผู้อยู่ชั้นบนของอาคารสูง ติดตามข้อมูลตามปกติ",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "ประเทศเมียนมา Myanmar",
+    "link": "https://earthquake.tmd.go.th/EQ17524",
+    "latitude": 20.79,
+    "longitude": 94.77,
+    "depth": 10,
+    "magnitude": 3.4,
+    "time": "2026-12-02T08:44:40.000Z",
+    "description": "[EN] Minor Earthquake (3.4 ML) - SAFETY ADVICE: No special actions needed: May be felt by individuals at rest on upper floors. Stay informed.\n\n[TH] แผ่นดินไหวระดับMinor (3.4 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการพิเศษ: อาจรู้สึกได้เฉพาะผู้อยู่ชั้นบนของอาคารสูง ติดตามข้อมูลตามปกติ",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "ประเทศเมียนมา Myanmar",
+    "link": "https://earthquake.tmd.go.th/EQ17523",
+    "latitude": 19.77,
+    "longitude": 96.28,
+    "depth": 10,
+    "magnitude": 2.9,
+    "time": "2026-12-02T01:57:06.000Z",
+    "description": "[EN] Micro Earthquake (2.9 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (2.9 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
+    "timezone": "Asia/Bangkok"
+  },
+  {
     "title": "พรมแดนประเทศลาว - ประเทศจีน Laos - China Border Region",
     "link": "https://earthquake.tmd.go.th/EQ17522",
     "latitude": 22.2,
@@ -2142,61 +2197,6 @@
     "magnitude": 4,
     "time": "2026-10-27T17:22:55.000Z",
     "description": "[EN] Light Earthquake (4.0 ML) - SAFETY ADVICE: Stay alert: Felt indoors by many, rattling dishes and windows. Secure loose falling objects.\n\n[TH] แผ่นดินไหวระดับLight (4.0 ML) - คำแนะนำความปลอดภัย: เตรียมพร้อม: สั่นไหวชัดเจนในอาคาร สิ่งของอาจแกว่งไหว ยึดวัตถุที่อาจร่วงหล่น",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ประเทศเมียนมา Myanmar",
-    "link": "https://earthquake.tmd.go.th/EQ17324",
-    "latitude": 21.98,
-    "longitude": 96.35,
-    "depth": 16,
-    "magnitude": 3.9,
-    "time": "2026-10-27T08:35:05.000Z",
-    "description": "[EN] Minor Earthquake (3.9 ML) - SAFETY ADVICE: No special actions needed: May be felt by individuals at rest on upper floors. Stay informed.\n\n[TH] แผ่นดินไหวระดับMinor (3.9 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการพิเศษ: อาจรู้สึกได้เฉพาะผู้อยู่ชั้นบนของอาคารสูง ติดตามข้อมูลตามปกติ",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ต.ป่าก่อดำ อ.แม่ลาว จ.เชียงราย Tambon Pa Ko Dam, Amphoe MaeLao, ChiangRai",
-    "link": "https://earthquake.tmd.go.th/EQ17322",
-    "latitude": 19.78,
-    "longitude": 99.7,
-    "depth": 5,
-    "magnitude": 1.7,
-    "time": "2026-10-27T03:30:50.000Z",
-    "description": "[EN] Micro Earthquake (1.7 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.7 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ประเทศเมียนมา Myanmar",
-    "link": "https://earthquake.tmd.go.th/EQ17321",
-    "latitude": 18.69,
-    "longitude": 97.39,
-    "depth": 2,
-    "magnitude": 1.9,
-    "time": "2026-10-26T22:16:31.000Z",
-    "description": "[EN] Micro Earthquake (1.9 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.9 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ประเทศเมียนมา Myanmar",
-    "link": "https://earthquake.tmd.go.th/EQ17320",
-    "latitude": 20.86,
-    "longitude": 98.87,
-    "depth": 10,
-    "magnitude": 1.7,
-    "time": "2026-10-26T20:13:38.000Z",
-    "description": "[EN] Micro Earthquake (1.7 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.7 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ประเทศเมียนมา Myanmar",
-    "link": "https://earthquake.tmd.go.th/EQ17319",
-    "latitude": 18.91,
-    "longitude": 96.4,
-    "depth": 10,
-    "magnitude": 3.3,
-    "time": "2026-10-26T13:50:34.000Z",
-    "description": "[EN] Minor Earthquake (3.3 ML) - SAFETY ADVICE: No special actions needed: May be felt by individuals at rest on upper floors. Stay informed.\n\n[TH] แผ่นดินไหวระดับMinor (3.3 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการพิเศษ: อาจรู้สึกได้เฉพาะผู้อยู่ชั้นบนของอาคารสูง ติดตามข้อมูลตามปกติ",
     "timezone": "Asia/Bangkok"
   }
 ]
