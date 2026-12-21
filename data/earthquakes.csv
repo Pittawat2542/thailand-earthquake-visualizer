@@ -1,4 +1,7 @@
 title,link,latitude,longitude,depth,magnitude,time,timezone,description
+"ประเทศเมียนมา Myanmar",https://earthquake.tmd.go.th/EQ17605,17.05,94.24,122,4.1,2026-12-21T15:19:01.000Z,Asia/Bangkok,"[EN] Light Earthquake (4.1 ML) - SAFETY ADVICE: Stay alert: Felt indoors by many, rattling dishes and windows. Secure loose falling objects.
+
+[TH] แผ่นดินไหวระดับLight (4.1 ML) - คำแนะนำความปลอดภัย: เตรียมพร้อม: สั่นไหวชัดเจนในอาคาร สิ่งของอาจแกว่งไหว ยึดวัตถุที่อาจร่วงหล่น"
 "ต.แม่นาเติง อ.ปาย จ.แม่ฮ่องสอน Tambon Mae Na Toeng, Amphoe Pai, MaeHongSon",https://earthquake.tmd.go.th/EQ17604,19.48,98.37,1,1.8,2026-12-21T12:47:26.000Z,Asia/Bangkok,"[EN] Micro Earthquake (1.8 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.
 
 [TH] แผ่นดินไหวระดับMicro (1.8 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย"
@@ -596,6 +599,3 @@ title,link,latitude,longitude,depth,magnitude,time,timezone,description
 "ประเทศเมียนมา Myanmar",https://earthquake.tmd.go.th/EQ17404,21.83,96.28,10,4,2026-11-10T12:04:28.000Z,Asia/Bangkok,"[EN] Light Earthquake (4.0 ML) - SAFETY ADVICE: Stay alert: Felt indoors by many, rattling dishes and windows. Secure loose falling objects.
 
 [TH] แผ่นดินไหวระดับLight (4.0 ML) - คำแนะนำความปลอดภัย: เตรียมพร้อม: สั่นไหวชัดเจนในอาคาร สิ่งของอาจแกว่งไหว ยึดวัตถุที่อาจร่วงหล่น"
-"ประเทศเมียนมา Myanmar",https://earthquake.tmd.go.th/EQ17402,22.16,96.34,10,3,2026-11-10T08:11:27.000Z,Asia/Bangkok,"[EN] Minor Earthquake (3.0 ML) - SAFETY ADVICE: No special actions needed: May be felt by individuals at rest on upper floors. Stay informed.
-
-[TH] แผ่นดินไหวระดับMinor (3.0 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการพิเศษ: อาจรู้สึกได้เฉพาะผู้อยู่ชั้นบนของอาคารสูง ติดตามข้อมูลตามปกติ"
