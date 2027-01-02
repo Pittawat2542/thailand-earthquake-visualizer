@@ -1,6 +1,28 @@
 [
   {
     "title": "ประเทศเมียนมา Myanmar",
+    "link": "https://earthquake.tmd.go.th/EQ17654",
+    "latitude": 19.92,
+    "longitude": 98.05,
+    "depth": 10,
+    "magnitude": 1.9,
+    "time": "2027-01-02T03:34:23.000Z",
+    "description": "[EN] Micro Earthquake (1.9 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.9 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "ประเทศเมียนมา Myanmar",
+    "link": "https://earthquake.tmd.go.th/EQ17653",
+    "latitude": 20.02,
+    "longitude": 97.98,
+    "depth": 10,
+    "magnitude": 1.5,
+    "time": "2027-01-01T22:10:34.000Z",
+    "description": "[EN] Micro Earthquake (1.5 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.5 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
+    "timezone": "Asia/Bangkok"
+  },
+  {
+    "title": "ประเทศเมียนมา Myanmar",
     "link": "https://earthquake.tmd.go.th/EQ17652",
     "latitude": 20.08,
     "longitude": 97.95,
@@ -2175,28 +2197,6 @@
     "magnitude": 1.5,
     "time": "2026-11-18T22:39:08.000Z",
     "description": "[EN] Micro Earthquake (1.5 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.5 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ต.แม่สลองนอก อ.แม่ฟ้าหลวง จ.เชียงราย Tambon Mae Salong Nok, Amphoe MaeFaLuang, ChiangRai",
-    "link": "https://earthquake.tmd.go.th/EQ17454",
-    "latitude": 20.1,
-    "longitude": 99.6,
-    "depth": 3,
-    "magnitude": 1.4,
-    "time": "2026-11-18T20:23:51.000Z",
-    "description": "[EN] Micro Earthquake (1.4 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (1.4 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
-    "timezone": "Asia/Bangkok"
-  },
-  {
-    "title": "ประเทศเมียนมา Myanmar",
-    "link": "https://earthquake.tmd.go.th/EQ17453",
-    "latitude": 19.8,
-    "longitude": 97.32,
-    "depth": 1,
-    "magnitude": 2.5,
-    "time": "2026-11-18T19:17:30.000Z",
-    "description": "[EN] Micro Earthquake (2.5 ML) - SAFETY ADVICE: No action required: These micro-earthquakes are rarely felt by humans and pose no danger.\n\n[TH] แผ่นดินไหวระดับMicro (2.5 ML) - คำแนะนำความปลอดภัย: ไม่จำเป็นต้องดำเนินการใดๆ: แผ่นดินไหวขนาดเล็กมากเหล่านี้แทบจะไม่รู้สึกและไม่ก่อให้เกิดอันตราย",
     "timezone": "Asia/Bangkok"
   }
 ]
